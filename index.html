@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตัวคัดงานประมูล</title>
+<meta name="claude:search" content="แอปตัวอย่างสำหรับคัดกรองประกาศจัดซื้อจัดจ้างแบบ e-GP ด้วยการติ๊กประเภทประกาศ วิธีจัดหา และคำค้น ใช้ข้อมูลสมมติ">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--card:#fff;--ink:#1f1f1f;--soft:#555;--line:#f2c7a5;--accent:#c95100;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+h1,legend{color:var(--accent)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "IBM Plex Sans Thai",sans-serif}
+main{max-width:1200px;margin:auto;padding:20px}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 20px;align-items:start;margin-top:14px}
+aside button{grid-column:1/-1;justify-self:start;width:auto}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+h1{margin:0;font-size:1.6rem}p{margin:4px 0;color:var(--soft)}
+fieldset{border:0;border-top:2px solid var(--accent);padding:8px 0;margin:0 0 14px}
+legend{font-weight:600;padding-right:8px}
+label{display:flex;gap:8px;padding:4px 0}input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin-top:3px}
+input[type=text],button{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+article{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:6px;padding:12px 14px}
+article h2{font-size:1rem;margin:0}article h2 a{color:var(--accent)}progress{width:100%;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>ตัวคัดงานประมูล</h1><p>ตัวอย่างทดลอง ประกาศทั้งหมดด้านล่างเป็นข้อมูลสมมติ ยังไม่ได้เชื่อมกับ e-GP</p></header>
+<aside>
+<fieldset><legend>คำค้น</legend><input type="text" id="q" aria-label="คำค้น" placeholder="เช่น ดาวเทียม, โดรน"></fieldset>
+<fieldset id="t"><legend>ประเภทประกาศ</legend></fieldset>
+<fieldset id="m"><legend>วิธีจัดหา</legend></fieldset>
+<fieldset id="b"><legend>งบประมาณ</legend></fieldset>
+<fieldset id="d"><legend>ปิดรับภายใน</legend></fieldset>
+<button id="clear">ล้างตัวเลือก</button>
+</aside>
+<section><p id="count" aria-live="polite"></p><div id="list"></div></section>
+</main>
+<script>
+const T=["แผนการจัดซื้อจัดจ้าง","ประกาศราคากลาง","ร่าง TOR","ประกาศเชิญชวน","ผู้ชนะการเสนอราคา"];
+const M=["e-bidding","e-market","คัดเลือก","เฉพาะเจาะจง"];
+let D=[],sample=false;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+for(const [id,arr] of [["t",T],["m",M]]) arr.forEach((n,i)=>document.getElementById(id).insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${i}">${n}</label>`));
+const B=[["ไม่เกิน 5 แสน",0,5e5],["5 แสน – 5 ล้าน",5e5,5e6],["มากกว่า 5 ล้าน",5e6,Infinity]],W=[7,15,30];
+// งบ (บาท), วันประกาศ, วันปิดรับ (สมมติ) เรียงตาม D
+const now=new Date();now.setHours(0,0,0,0);
+const left=d=>Math.round((new Date(d[5]+"T00:00")-now)/864e5);
+const th=s=>new Date(s+"T00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"});
+B.forEach((x,i)=>b.insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${i}">${x[0]}</label>`));
+W.forEach((n,i)=>document.getElementById("d").insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${i}">${n} วัน</label>`));
+const picked=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(e=>+e.value);
+function save(){try{localStorage.setItem("f",JSON.stringify({q:q.value,t:picked("t"),m:picked("m"),b:picked("b"),d:picked("d")}))}catch(e){}}
+function show(){
+const t=picked("t"),m=picked("m"),words=q.value.toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
+const bs=picked("b"),ws=picked("d").map(i=>W[i]);
+const r=D.filter(d=>(!bs.length||bs.some(i=>d[3]>B[i][1]&&d[3]<=B[i][2]))&&(!ws.length||(left(d)>=0&&left(d)<=Math.max(...ws)))&&(!t.length||t.includes(d[1]))&&(!m.length||m.includes(d[2]))&&(!words.length||words.some(w=>d[0].toLowerCase().includes(w)))).sort((a,c)=>(left(a)<0)-(left(c)<0)||left(a)-left(c));
+count.textContent=r.length?`พบ ${r.length} รายการ`:"ไม่พบรายการ ลองเอาบางตัวเลือกออก";
+list.innerHTML=r.map(d=>`<article><h2><a href="${esc(/^https?:/.test(d[6])?d[6]:'https://www.gistda.or.th/th/procurement-egp/')}" target="_blank" rel="noopener">${esc(d[0])}</a></h2><p>${T[d[1]]||"อื่นๆ"}, ${M[d[2]]||"อื่นๆ"}</p><p>งบ ${d[3].toLocaleString("th-TH")} บาท</p><p>ประกาศ ${th(d[4])} ถึง ปิดรับ ${th(d[5])}</p><progress max="100" value="${Math.max(0,Math.min(100,(now-new Date(d[4]+"T00:00"))/(new Date(d[5]+"T00:00")-new Date(d[4]+"T00:00"))*100))}" aria-label="เวลาที่ผ่านไป"></progress><p><b>${left(d)<0?"ปิดรับแล้ว":left(d)?"เหลือ "+left(d)+" วัน":"ปิดรับวันนี้"}</b></p></article>`).join("");
+}
+document.addEventListener("input",()=>{show();save()});
+clear.onclick=()=>{q.value="";document.querySelectorAll("input:checked").forEach(e=>e.checked=false);show();save()};
+try{const s=JSON.parse(localStorage.getItem("f"));if(s){q.value=s.q;for(const k of["t","m","b","d"])(s[k]||[]).forEach(i=>document.querySelector(`#${k} input[value="${i}"]`).checked=true)}}catch(e){}
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{D=j.items;if(!j.sample)document.querySelector("header p").textContent="อัปเดตล่าสุด "+j.updated;show()}).catch(()=>{count.textContent="โหลดข้อมูลไม่ได้"});
+</script>
+</body>
+</html>
