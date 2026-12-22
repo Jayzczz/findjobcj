@@ -31,37 +31,34 @@ article h2{font-size:1rem;margin:0}article h2 a{color:var(--accent)}progress{wid
 <fieldset><legend>คำค้น</legend><input type="text" id="q" aria-label="คำค้น" placeholder="เช่น ดาวเทียม, โดรน"></fieldset>
 <fieldset id="t"><legend>ประเภทประกาศ</legend></fieldset>
 <fieldset id="m"><legend>วิธีจัดหา</legend></fieldset>
-<fieldset id="b"><legend>งบประมาณ</legend></fieldset>
-<fieldset id="d"><legend>ปิดรับภายใน</legend></fieldset>
+<fieldset id="d"><legend>ประกาศภายใน</legend></fieldset>
 <button id="clear">ล้างตัวเลือก</button>
 </aside>
 <section><p id="count" aria-live="polite"></p><div id="list"></div></section>
 </main>
 <script>
-const T=["แผนการจัดซื้อจัดจ้าง","ประกาศราคากลาง","ร่าง TOR","ประกาศเชิญชวน","ผู้ชนะการเสนอราคา"];
+const T=["แผนการจัดซื้อจัดจ้าง","ประกาศราคากลาง","ร่าง TOR","ประกาศเชิญชวน","ผู้ชนะการเสนอราคา","ยกเลิกประกาศ"];
 const M=["e-bidding","e-market","คัดเลือก","เฉพาะเจาะจง"];
 let D=[],sample=false;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 for(const [id,arr] of [["t",T],["m",M]]) arr.forEach((n,i)=>document.getElementById(id).insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${i}">${n}</label>`));
-const B=[["ไม่เกิน 5 แสน",0,5e5],["5 แสน – 5 ล้าน",5e5,5e6],["มากกว่า 5 ล้าน",5e6,Infinity]],W=[7,15,30];
-// งบ (บาท), วันประกาศ, วันปิดรับ (สมมติ) เรียงตาม D
+const W=[7,15,30];
 const now=new Date();now.setHours(0,0,0,0);
-const left=d=>Math.round((new Date(d[5]+"T00:00")-now)/864e5);
+const age=d=>Math.round((now-new Date(d[4]+"T00:00"))/864e5);
 const th=s=>new Date(s+"T00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"});
-B.forEach((x,i)=>b.insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${i}">${x[0]}</label>`));
 W.forEach((n,i)=>document.getElementById("d").insertAdjacentHTML("beforeend",`<label><input type="checkbox" value="${i}">${n} วัน</label>`));
 const picked=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(e=>+e.value);
-function save(){try{localStorage.setItem("f",JSON.stringify({q:q.value,t:picked("t"),m:picked("m"),b:picked("b"),d:picked("d")}))}catch(e){}}
+function save(){try{localStorage.setItem("f",JSON.stringify({q:q.value,t:picked("t"),m:picked("m"),d:picked("d")}))}catch(e){}}
 function show(){
 const t=picked("t"),m=picked("m"),words=q.value.toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
-const bs=picked("b"),ws=picked("d").map(i=>W[i]);
-const r=D.filter(d=>(!bs.length||bs.some(i=>d[3]>B[i][1]&&d[3]<=B[i][2]))&&(!ws.length||(left(d)>=0&&left(d)<=Math.max(...ws)))&&(!t.length||t.includes(d[1]))&&(!m.length||m.includes(d[2]))&&(!words.length||words.some(w=>d[0].toLowerCase().includes(w)))).sort((a,c)=>(left(a)<0)-(left(c)<0)||left(a)-left(c));
+const ws=picked("d").map(i=>W[i]);
+const r=D.filter(d=>(!ws.length||age(d)<=Math.max(...ws))&&(!t.length||t.includes(d[1]))&&(!m.length||m.includes(d[2]))&&(!words.length||words.some(w=>d[0].toLowerCase().includes(w)))).sort((a,c)=>c[4].localeCompare(a[4]));
 count.textContent=r.length?`พบ ${r.length} รายการ`:"ไม่พบรายการ ลองเอาบางตัวเลือกออก";
-list.innerHTML=r.map(d=>`<article><h2><a href="${esc(/^https?:/.test(d[6])?d[6]:'https://www.gistda.or.th/th/procurement-egp/')}" target="_blank" rel="noopener">${esc(d[0])}</a></h2><p>${T[d[1]]||"อื่นๆ"}, ${M[d[2]]||"อื่นๆ"}</p><p>งบ ${d[3].toLocaleString("th-TH")} บาท</p><p>ประกาศ ${th(d[4])} ถึง ปิดรับ ${th(d[5])}</p><progress max="100" value="${Math.max(0,Math.min(100,(now-new Date(d[4]+"T00:00"))/(new Date(d[5]+"T00:00")-new Date(d[4]+"T00:00"))*100))}" aria-label="เวลาที่ผ่านไป"></progress><p><b>${left(d)<0?"ปิดรับแล้ว":left(d)?"เหลือ "+left(d)+" วัน":"ปิดรับวันนี้"}</b></p></article>`).join("");
+list.innerHTML=r.map(d=>`<article><h2><a href="${esc(/^https?:/.test(d[6])?d[6]:'https://www.gistda.or.th/th/procurement-egp/')}" target="_blank" rel="noopener">${esc(d[0])}</a></h2><p>${T[d[1]]||"อื่นๆ"}, ${M[d[2]]||"อื่นๆ"}</p><p>ประกาศ ${th(d[4])} (${age(d)<=0?"วันนี้":age(d)+" วันที่แล้ว"})</p></article>`).join("");
 }
 document.addEventListener("input",()=>{show();save()});
 clear.onclick=()=>{q.value="";document.querySelectorAll("input:checked").forEach(e=>e.checked=false);show();save()};
-try{const s=JSON.parse(localStorage.getItem("f"));if(s){q.value=s.q;for(const k of["t","m","b","d"])(s[k]||[]).forEach(i=>document.querySelector(`#${k} input[value="${i}"]`).checked=true)}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("f"));if(s){q.value=s.q;for(const k of["t","m","d"])(s[k]||[]).forEach(i=>document.querySelector(`#${k} input[value="${i}"]`).checked=true)}}catch(e){}
 fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{D=j.items;if(!j.sample)document.querySelector("header p").textContent="อัปเดตล่าสุด "+j.updated;show()}).catch(()=>{count.textContent="โหลดข้อมูลไม่ได้"});
 </script>
 </body>
