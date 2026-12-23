@@ -14,6 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Enable first-page price and deadline extraction from e-GP PDFs
+        run: |
+          if ! command -v pdftotext >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils || echo "::warning::PDF extraction unavailable, collecting announcement links only"
+          fi
       - run: python3 fetch.py
         env:
           MAX_PAGES: ${{ github.event.inputs.max_pages }}
