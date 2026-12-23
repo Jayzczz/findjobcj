@@ -293,7 +293,9 @@ def main():
             iso(r["date"]),
             "",
             r["url"],
-            key
+            key,
+            str(r.get("project") or ""),
+            str(r.get("type") or "")
         ]
 
     # เก็บข้อมูลล่าสุดสูงสุด 3,000 รายการ
